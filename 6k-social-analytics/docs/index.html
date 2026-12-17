@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>6K UNITED! Social Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+.viz-root{
+  color-scheme:light;
+  --bg:#f6f5f2; --surface-1:#ffffff; --border:#e6e3dd;
+  --text-primary:#191919; --text-secondary:#666666; --grid:#ecebe7; --axis:#b9b6af;
+  --accent:#f47230;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
+  --warn-bg:#fff4e0; --warn-text:#7a4b00;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --bg:#111111; --surface-1:#191919; --border:#2c2c2c;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#262626; --axis:#4a4a4a;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
+    --warn-bg:#3a2a0d; --warn-text:#f5c87a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--bg);color:var(--text-primary);font:15px/1.45 Inter,system-ui,sans-serif;min-height:100vh;padding:24px 16px 48px}
+.wrap{max-width:1080px;margin:0 auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font:600 30px/1.1 Oswald,sans-serif;letter-spacing:.01em;margin:0;text-transform:uppercase}
+h1 span{color:var(--accent)}
+.sub{color:var(--text-secondary);font-size:13px;margin-top:4px}
+.banner{background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:16px;display:none}
+.banner.show{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,46%),1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px}
+.kpi .name{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+.swatch{width:10px;height:10px;border-radius:3px;flex:none}
+@media (max-width:560px){.kpi .val{font-size:26px!important}.kpi .deltas{flex-direction:column;gap:0}}
+.kpi .val{font:600 34px/1.15 Oswald,sans-serif;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kpi .deltas{display:flex;gap:14px;font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.kpi .deltas b{color:var(--text-primary);font-weight:600}
+.kpi .note{font-size:12px;color:var(--text-secondary);margin-top:6px}
+.kpi.total{border-color:var(--accent)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--text-secondary);font:500 13px Inter,sans-serif;padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-1)}
+.spacer{flex:1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:2px 0 8px}
+.legend label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.legend input{accent-color:var(--text-primary)}
+.chart-card{position:relative;padding:12px 8px 8px}
+svg{display:block;width:100%;overflow:visible}
+.tick text{fill:var(--text-secondary);font-size:11px;font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12);display:none;min-width:170px;z-index:2}
+.tip .d{font-weight:600;margin-bottom:4px}
+.tip .row{display:flex;align-items:center;gap:6px;justify-content:space-between;font-variant-numeric:tabular-nums}
+.tip .row span:first-child{display:flex;align-items:center;gap:6px}
+h2{font:600 18px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-secondary);font-weight:600}
+.table-wrap{max-height:420px;overflow:auto}
+.status{font-size:12px;color:var(--text-secondary);margin-top:18px}
+.status .bad{color:var(--warn-text)}
+.empty{padding:40px;text-align:center;color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header>
+    <div>
+      <h1>6K UNITED<span>!</span> Social Analytics</h1>
+      <div class="sub" id="sub">Follower &amp; Abonnenten auf allen Kanälen</div>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card chart-card">
+    <div class="controls">
+      <div class="seg" id="range" role="group" aria-label="Zeitraum">
+        <button data-days="7">7 T</button><button data-days="30">30 T</button><button data-days="90" aria-pressed="true">90 T</button><button data-days="365">1 J</button><button data-days="0">Alles</button>
+      </div>
+      <div class="seg" id="mode" role="group" aria-label="Darstellung">
+        <button data-mode="gain" aria-pressed="true">Zuwachs</button><button data-mode="total">Gesamt</button>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="chart"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <h2>Tabelle</h2>
+  <div class="card table-wrap"><table id="table"></table></div>
+  <div class="status" id="status"></div>
+</div></div>
+
+<script>
+const PLATFORMS = [
+  {id:'instagram', name:'Instagram', color:'--series-1'},
+  {id:'tiktok',    name:'TikTok',    color:'--series-2'},
+  {id:'youtube',   name:'YouTube',   color:'--series-3', note:'YouTube rundet öffentlich auf 3 Stellen'},
+  {id:'facebook',  name:'Facebook',  color:'--series-4'},
+];
+const PRIORITY = {api:3, import:2, manual:1, public:0};
+const nf = new Intl.NumberFormat('de-DE');
+const df = new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const dfShort = new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit'});
+const dfMonth = new Intl.DateTimeFormat('de-DE',{month:'short',year:'2-digit'});
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const D = s => new Date(s+'T12:00:00');
+const iso = d => d.toISOString().slice(0,10);
+const addDays = (s,n) => { const d=D(s); d.setDate(d.getDate()+n); return iso(d); };
+
+let state = {days:90, mode:'gain', hidden:new Set(), series:{}, dates:[], demo:false};
+
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/); const head = lines.shift().split(',');
+  return lines.filter(Boolean).map(l => { const c=l.split(','); const o={}; head.forEach((h,i)=>o[h]=c[i]); return o; });
+}
+
+function buildSeries(rows){
+  const s = {}; PLATFORMS.forEach(p => s[p.id] = new Map());
+  for (const r of rows){
+    const m = s[r.platform]; const v = Number(r.followers);
+    if (!m || !r.date || !isFinite(v) || r.followers==='') continue;
+    const prev = m.get(r.date); const pr = PRIORITY[r.source] ?? 0;
+    if (!prev || pr >= prev.pr) m.set(r.date, {v, pr, src:r.source});
+  }
+  return s;
+}
+
+function demoRows(){
+  // Nur für die Vorschau: klar als Demo markiert, keine echten Zahlen.
+  const rows=[]; const end=new Date(); const start={instagram:104000,tiktok:20500,youtube:20400,facebook:24600};
+  const drift={instagram:75,tiktok:22,youtube:7,facebook:4};
+  let seed=7; const rnd=()=> (seed=(seed*16807)%2147483647)/2147483647;
+  for (const p of PLATFORMS){
+    let v=start[p.id];
+    for (let i=120;i>=0;i--){
+      const d=new Date(end); d.setDate(d.getDate()-i);
+      const bump = (i===40||i===12) ? drift[p.id]*12 : 0;
+      v += Math.round(drift[p.id]*(0.4+rnd()*1.2)) + bump;
+      rows.push({date:iso(d),platform:p.id,followers:p.id==='youtube'?Math.round(v/100)*100:v,source:'api'});
+    }
+  }
+  return rows;
+}
+
+function valueAtOrBefore(m, date){
+  let best=null, bestD=null;
+  for (const [d,o] of m){ if (d<=date && (!bestD || d>bestD)){best=o.v; bestD=d;} }
+  return best;
+}
+function latest(m){ let ld=null; for (const d of m.keys()) if(!ld||d>ld) ld=d; return ld ? {d:ld, v:m.get(ld).v} : null; }
+const fmtDelta = x => x==null ? '–' : (x>0?'+':x<0?'−':'±') + nf.format(Math.abs(x));
+
+function renderKPIs(){
+  const el=document.getElementById('kpis'); el.innerHTML='';
+  let total=0, total7=0, total30=0, have7=true, have30=true, any=false;
+  for (const p of PLATFORMS){
+    const m=state.series[p.id]; const L=latest(m);
+    const c=document.createElement('div'); c.className='card kpi';
+    if (!L){ c.innerHTML=`<div class="name"><span class="swatch" style="background:var(${p.color})"></span>${p.name}</div><div class="val">–</div><div class="note">noch keine Daten</div>`; el.appendChild(c); continue; }
+    any=true;
+    const v7=valueAtOrBefore(m, addDays(L.d,-7)), v30=valueAtOrBefore(m, addDays(L.d,-30));
+    const d7 = v7==null?null:L.v-v7, d30 = v30==null?null:L.v-v30;
+    total+=L.v; if(d7==null) have7=false; else total7+=d7; if(d30==null) have30=false; else total30+=d30;
+    c.innerHTML=`<div class="name"><span class="swatch" style="background:var(${p.color})"></span>${p.name}</div>
+      <div class="val">${nf.format(L.v)}</div>
+      <div class="deltas"><span>7 T <b>${fmtDelta(d7)}</b></span><span>30 T <b>${fmtDelta(d30)}</b></span></div>
+      <div class="note">Stand ${df.format(D(L.d))}${p.note?' · '+p.note:''}</div>`;
+    el.appendChild(c);
+  }
+  if (any){
+    const c=document.createElement('div'); c.className='card kpi total';
+    c.innerHTML=`<div class="name"><span class="swatch" style="background:var(--accent)"></span>Gesamt</div>
+      <div class="val">${nf.format(total)}</div>
+      <div class="deltas"><span>7 T <b>${have7?fmtDelta(total7):'–'}</b></span><span>30 T <b>${have30?fmtDelta(total30):'–'}</b></span></div>
+      <div class="note">Summe aller Kanäle (Überschneidungen möglich)</div>`;
+    el.prepend(c);
+  }
+}
+
+function niceTicks(min,max,count=5){
+  if (min===max){ min-=1; max+=1; }
+  const span=max-min, step0=span/count, mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>span/x<=count) || 10*mag;
+  const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step; const t=[];
+  for (let v=lo; v<=hi+step/2; v+=step) t.push(Math.round(v*1000)/1000);
+  return t;
+}
+const shortNum = v => Math.abs(v)>=10000 ? nf.format(Math.round(v/100)/10)+'K' : nf.format(v);
+
+function visibleData(){
+  const all=[...new Set(PLATFORMS.flatMap(p=>[...state.series[p.id].keys()]))].sort();
+  if (!all.length) return {dates:[], lines:[]};
+  const end=all[all.length-1]; const start = state.days ? addDays(end,-state.days) : all[0];
+  const dates=all.filter(d=>d>=start);
+  const lines=PLATFORMS.filter(p=>!state.hidden.has(p.id)).map(p=>{
+    const m=state.series[p.id]; let pts=dates.filter(d=>m.has(d)).map(d=>({d, v:m.get(d).v}));
+    if (state.mode==='gain' && pts.length){ const base=pts[0].v; pts=pts.map(o=>({d:o.d, v:o.v-base, abs:o.v})); }
+    return {p, pts};
+  }).filter(l=>l.pts.length);
+  return {dates, lines, start, end};
+}
+
+function renderChart(){
+  const host=document.getElementById('chart'); const tip=document.getElementById('tip');
+  const {dates, lines, start, end}=visibleData();
+  if (!lines.length){ host.innerHTML='<div class="empty">Keine Daten im gewählten Zeitraum.</div>'; return; }
+  const W=host.clientWidth||800, H=Math.max(260,Math.min(380,W*0.45));
+  const m={l:58, r:W<560?14:96, t:12, b:28}; const iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const t0=D(start).getTime(), t1=D(end).getTime()||t0+1;
+  const x=d=> m.l + (t1===t0? iw/2 : (D(d).getTime()-t0)/(t1-t0)*iw);
+  const vals=lines.flatMap(l=>l.pts.map(o=>o.v));
+  let lo=Math.min(...vals), hi=Math.max(...vals);
+  if (state.mode==='gain'){ lo=Math.min(lo,0); hi=Math.max(hi,1); }
+  const pad=(hi-lo)*0.06||1; const ticks=niceTicks(lo-pad, hi+pad);
+  const y0=ticks[0], y1=ticks[ticks.length-1]; const y=v=> m.t + ih - (v-y0)/(y1-y0)*ih;
+
+  const days=(t1-t0)/864e5; const xt=[];
+  const nT=Math.max(2,Math.floor(iw/90));
+  for (let i=0;i<=nT;i++){ const d=new Date(t0+(t1-t0)*i/nT); xt.push(iso(d)); }
+  const xfmt = d => days>200 ? dfMonth.format(D(d)) : dfShort.format(D(d));
+
+  let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Followerverlauf">`;
+  for (const t of ticks) s+=`<g class="tick"><line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css(t===0&&state.mode==='gain'?'--axis':'--grid')}" stroke-width="1"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${state.mode==='gain'&&t>0?'+':''}${shortNum(t)}</text></g>`;
+  xt.forEach((d,i)=>{ s+=`<g class="tick"><text x="${x(d)}" y="${H-8}" text-anchor="${i===0?'start':i===xt.length-1?'end':'middle'}">${xfmt(d)}</text></g>`; });
+  for (const l of lines){
+    const col=css(l.p.color);
+    const path=l.pts.map((o,i)=>`${i?'L':'M'}${x(o.d).toFixed(1)},${y(o.v).toFixed(1)}`).join('');
+    s+=`<path d="${path}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (l.pts.length===1){ const o=l.pts[0]; s+=`<circle cx="${x(o.d)}" cy="${y(o.v)}" r="4" fill="${col}"/>`; }
+  }
+  // Direkte Beschriftung an den Linienenden, gegen Überlappung verschoben
+  if (W>=560){
+    const ends=lines.map(l=>{const o=l.pts[l.pts.length-1]; return {l, y:y(o.v), v:o.v};}).sort((a,b)=>a.y-b.y);
+    for (let i=1;i<ends.length;i++) if (ends[i].y-ends[i-1].y<30) ends[i].y=ends[i-1].y+30;
+    const over=ends.length? ends[ends.length-1].y-(m.t+ih) : 0; if (over>0) ends.forEach(e=>e.y-=over);
+    for (const e of ends){
+      s+=`<text x="${W-m.r+8}" y="${e.y-2}" font-size="12" font-weight="600" fill="${css('--text-primary')}">${e.l.p.name}</text>`;
+      s+=`<text x="${W-m.r+8}" y="${e.y+12}" font-size="11" fill="${css('--text-secondary')}">${state.mode==='gain'?fmtDelta(e.v):nf.format(e.v)}</text>`;
+    }
+  }
+  s+=`<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="${css('--axis')}" stroke-width="1" visibility="hidden"/><g id="dots"></g>`;
+  s+=`<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/></svg>`;
+  host.innerHTML=s;
+
+  const svg=host.querySelector('svg'), cross=svg.querySelector('#cross'), dots=svg.querySelector('#dots'), hit=svg.querySelector('#hit');
+  const move=ev=>{
+    const r=svg.getBoundingClientRect(); const px=(ev.clientX-r.left)*(W/r.width);
+    let best=dates[0], bd=1e9; for (const d of dates){ const dd=Math.abs(x(d)-px); if(dd<bd){bd=dd;best=d;} }
+    cross.setAttribute('x1',x(best)); cross.setAttribute('x2',x(best)); cross.setAttribute('visibility','visible');
+    let dh='', rows='';
+    for (const l of lines){ const o=l.pts.find(p=>p.d===best); if(!o) continue; const col=css(l.p.color);
+      dh+=`<circle cx="${x(o.d)}" cy="${y(o.v)}" r="5" fill="${col}" stroke="${css('--surface-1')}" stroke-width="2"/>`;
+      rows+=`<div class="row"><span><span class="swatch" style="background:${col}"></span>${l.p.name}</span><b>${state.mode==='gain'?fmtDelta(o.v)+' <small style="color:var(--text-secondary);font-weight:400">('+nf.format(o.abs)+')</small>':nf.format(o.v)}</b></div>`; }
+    dots.innerHTML=dh;
+    tip.innerHTML=`<div class="d">${df.format(D(best))}</div>${rows||'<div class="row">keine Messung</div>'}`;
+    tip.style.display='block';
+    const hr=host.getBoundingClientRect(), cr=host.parentElement.getBoundingClientRect();
+    let left=(x(best)*(r.width/W))+ (hr.left-cr.left) + 14; if (left+190>cr.width) left-=210;
+    tip.style.left=left+'px'; tip.style.top=(hr.top-cr.top+10)+'px';
+  };
+  const leave=()=>{ cross.setAttribute('visibility','hidden'); dots.innerHTML=''; tip.style.display='none'; };
+  hit.addEventListener('pointermove',move); hit.addEventListener('pointerdown',move); hit.addEventListener('pointerleave',leave);
+}
+
+function renderLegend(){
+  const el=document.getElementById('legend'); el.innerHTML='';
+  for (const p of PLATFORMS){
+    if (!state.series[p.id].size) continue;
+    const lab=document.createElement('label');
+    lab.innerHTML=`<input type="checkbox" ${state.hidden.has(p.id)?'':'checked'}><span class="swatch" style="background:var(${p.color})"></span>${p.name}`;
+    lab.querySelector('input').onchange=e=>{ e.target.checked?state.hidden.delete(p.id):state.hidden.add(p.id); renderChart(); };
+    el.appendChild(lab);
+  }
+}
+
+function renderTable(){
+  const all=[...new Set(PLATFORMS.flatMap(p=>[...state.series[p.id].keys()]))].sort().reverse();
+  let h='<thead><tr><th>Datum</th>'+PLATFORMS.map(p=>`<th>${p.name}</th>`).join('')+'</tr></thead><tbody>';
+  for (const d of all){
+    h+=`<tr><td>${df.format(D(d))}</td>`+PLATFORMS.map(p=>{const o=state.series[p.id].get(d); return `<td>${o?nf.format(o.v)+(o.src==='import'?' <small title="aus Insights-Export">·i</small>':''):''}</td>`;}).join('')+'</tr>';
+  }
+  document.getElementById('table').innerHTML=h+'</tbody>';
+}
+
+async function loadStatus(){
+  try{
+    const st=await (await fetch('data/status.json',{cache:'no-store'})).json();
+    const parts=Object.entries(st.platforms).map(([k,v])=>{const n=PLATFORMS.find(p=>p.id===k)?.name||k; return v.ok?`${n} ✓`:`<span class="bad">${n}: ${v.message}</span>`;});
+    document.getElementById('status').innerHTML=`Letzter Abruf: ${new Date(st.last_run).toLocaleString('de-DE')} · ${parts.join(' · ')}`;
+  }catch(e){}
+}
+
+function wire(){
+  document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{ state.days=+b.dataset.days; document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderChart(); });
+  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{ state.mode=b.dataset.mode; document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderChart(); });
+  let t; window.addEventListener('resize',()=>{clearTimeout(t); t=setTimeout(renderChart,120);});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderChart);
+}
+
+async function init(){
+  wire();
+  let rows=[];
+  try{ const r=await fetch('data/history.csv',{cache:'no-store'}); if(r.ok) rows=parseCSV(await r.text()); }catch(e){}
+  const banner=document.getElementById('banner');
+  if (!rows.length){
+    rows=demoRows(); state.demo=true;
+    banner.innerHTML='<b>Demo-Ansicht mit erfundenen Zahlen.</b> Sobald der tägliche Abruf läuft, erscheinen hier die echten Werte von 6K UNITED!.';
+    banner.classList.add('show');
+  }
+  state.series=buildSeries(rows);
+  const lastAll=PLATFORMS.map(p=>latest(state.series[p.id])?.d).filter(Boolean).sort().pop();
+  if (!state.demo && lastAll){
+    const age=(Date.now()-D(lastAll).getTime())/864e5;
+    if (age>2.5){ banner.innerHTML=`Letzte Messung am ${df.format(D(lastAll))} – der tägliche Abruf scheint zu hängen. Auf GitHub unter „Actions“ nachsehen.`; banner.classList.add('show'); }
+  }
+  renderKPIs(); renderLegend(); renderChart(); renderTable();
+  if (!state.demo) loadStatus();
+}
+init();
+</script>
+</body>
+</html>
